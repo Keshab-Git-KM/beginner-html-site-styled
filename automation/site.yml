@@ -10,7 +10,7 @@
         state: present
     - name: Install Jenkins signing key
       ansible.builtin.get_url:
-        url: https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key
+        url: https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
         dest: /usr/share/keyrings/jenkins-keyring.asc
         mode: '0644'
     - name: Configure Jenkins repository
