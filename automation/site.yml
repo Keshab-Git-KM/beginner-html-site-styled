@@ -5,19 +5,22 @@
   tasks:
     - name: Install Java and prerequisites
       ansible.builtin.apt:
-        name: [fontconfig, openjdk-17-jre, ca-certificates, curl, gnupg]
-        update_cache: true
+        name: [fontconfig, openjdk-21-jre, ca-certificates, curl, gnupg]
         state: present
-    - name: Install Jenkins signing key
-      ansible.builtin.get_url:
-        url: https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
-        dest: /usr/share/keyrings/jenkins-keyring.asc
+    - name: Install the verified current Jenkins signing key
+      ansible.builtin.shell: |
+        set -euo pipefail
+        install -d -m 0755 /etc/apt/keyrings
+        rm -f /etc/apt/sources.list.d/jenkins.list /etc/apt/sources.list.d/jenkins.sources /usr/share/keyrings/jenkins-keyring.asc
+        curl --fail --silent --show-error --location https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key --output /etc/apt/keyrings/jenkins-keyring.asc
+        gpg --show-keys --with-fingerprint /etc/apt/keyrings/jenkins-keyring.asc | grep -q '7198 F4B7 14AB FC68'
+      args:
+        executable: /bin/bash
+    - name: Configure current Jenkins repository
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/jenkins.list
+        content: "deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/\n"
         mode: '0644'
-    - name: Configure Jenkins repository
-      ansible.builtin.apt_repository:
-        repo: deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/
-        filename: jenkins
-        state: present
     - name: Install Jenkins
       ansible.builtin.apt:
         name: jenkins
@@ -35,7 +38,7 @@
   tasks:
     - name: Install Java, Docker, and Git
       ansible.builtin.apt:
-        name: [openjdk-17-jre, docker.io, git]
+        name: [openjdk-21-jre, docker.io, git]
         update_cache: true
         state: present
     - name: Start Docker
